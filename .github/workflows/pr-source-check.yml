@@ -1,5 +1,4 @@
 name: PR source check
-
 on:
   pull_request:
     branches: [main]
@@ -9,17 +8,21 @@ permissions:
   contents: read
 
 jobs:
-  only-from-dev:
+  check-source-branch:
     runs-on: ubuntu-latest
     steps:
-      - name: Allow PRs into main only from dev
+      - name: Validate source branch
         env:
           HEAD_REF: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           THIS_REPO: ${{ github.repository }}
         run: |
-          if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$THIS_REPO" ]; then
-            echo "::error::PRs into main must come from the 'dev' branch of $THIS_REPO (got '$HEAD_REF' from '$HEAD_REPO')."
+          if [ "$HEAD_REPO" != "$THIS_REPO" ]; then
+            echo "::error::PRs from forks are not allowed (got '$HEAD_REF' from '$HEAD_REPO'). Push your branch to $THIS_REPO instead."
             exit 1
           fi
-          echo "OK: PR is from dev."
+          if [ "$HEAD_REF" = "main" ]; then
+            echo "::error::Source branch cannot be 'main'. Create a branch (e.g. dev or your ticket name) and open the PR from it."
+            exit 1
+          fi
+          echo "OK: PR from '$HEAD_REF' is allowed."
